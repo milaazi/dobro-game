@@ -62,6 +62,22 @@ font-size:max(16px,calc(17 * var(--u)));font-weight:700;text-transform:uppercase
 #pause-panel{position:absolute;inset:0;z-index:4;background:#000c;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;font-size:20px;text-transform:uppercase}
 #pause-panel button{border:0;border-radius:30px;background:#fff;color:#000;padding:16px 35px;font-weight:bold}
 [hidden]{display:none!important}
+#email-view .heading{top:calc(100 * var(--u))}
+#email-view .form-field{top:calc(137 * var(--u))}
+.profile-options{position:absolute;left:5.35%;width:89.3%;top:calc(206 * var(--u));border:0;padding:0;margin:0}
+.profile-options.gender{top:calc(296 * var(--u))}
+.profile-options legend{font-size:calc(14 * var(--u));margin-bottom:calc(10 * var(--u));width:100%;text-align:center}
+.profile-options .choices{display:flex;gap:calc(10 * var(--u))}
+.profile-options label{position:relative;flex:1;cursor:pointer}
+.profile-options input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.profile-options span{display:grid;place-items:center;min-height:calc(46 * var(--u));border:1px solid #999;border-radius:calc(8 * var(--u));font-size:calc(16 * var(--u));font-weight:700}
+.profile-options input:checked+span{background:#fff;color:#000;border-color:#fff}
+.profile-options input:focus-visible+span{outline:2px solid #fff;outline-offset:3px}
+#email-view .error{top:calc(377 * var(--u))}
+#email-view .local-note{top:calc(414 * var(--u))}
+#email-view .pill{top:calc(670 * var(--u))}
+#game.keyboard #email-view .pill{top:calc(670 * var(--u))}
+#gift-category{display:block;margin-top:8px}
 </style>
 </head>
 <body>
@@ -91,7 +107,13 @@ font-size:max(16px,calc(17 * var(--u)));font-weight:700;text-transform:uppercase
     <form id="email-form" novalidate>
       <label class="heading" for="player-email">Введите почту</label>
       <input class="form-field" id="player-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" enterkeyhint="go" placeholder="example2027@mail.ru" aria-describedby="email-error" required>
-      <p class="line error" id="email-error" aria-live="polite"></p><p class="local-note">Демо: почта остаётся в этой вкладке.<br>Отправка писем не подключена.</p>
+      <fieldset class="profile-options" aria-describedby="email-error"><legend>Ваша страна</legend><div class="choices">
+<label><input type="radio" name="country" value="RU" required><span>Россия</span></label>
+<label><input type="radio" name="country" value="KZ" required><span>Казахстан</span></label></div></fieldset>
+<fieldset class="profile-options gender" aria-describedby="email-error"><legend>Ваш пол</legend><div class="choices">
+<label><input type="radio" name="gender" value="M" required aria-label="Мужской"><span>М</span></label>
+<label><input type="radio" name="gender" value="F" required aria-label="Женский"><span>Ж</span></label></div></fieldset>
+<p class="line error" id="email-error" aria-live="polite"></p><p class="local-note">Страна и пол нужны для подбора подарка.<br>Демо: данные остаются в этой вкладке.</p>
       <button class="pill">Продолжить</button>
     </form>
   </section>
@@ -115,7 +137,7 @@ font-size:max(16px,calc(17 * var(--u)));font-weight:700;text-transform:uppercase
       <p>Ваш подарок это</p>
       <h2 id="gift-title">Подарочный сертификат<br>от DOBRO</h2>
     </div>
-    <p class="line" style="top:calc(555 * var(--u));left:10%;width:80%;font-size:calc(13 * var(--u));color:#999">Демонстрационный подарок.<br>Отправка на почту пока не подключена.</p>
+    <p class="line" style="top:calc(555 * var(--u));left:10%;width:80%;font-size:calc(13 * var(--u));color:#999">Демонстрационный подарок.<br>Отправка на почту пока не подключена.<span id="gift-category"></span></p>
     <button type="button" class="pill" id="claim">Забрать</button>
   </section>
   <section class="view" id="thanks" aria-label="Игра закончена"><button class="pill" id="replay" style="top:calc(670 * var(--u))">Пробежать ещё раз</button>
@@ -332,7 +354,7 @@ const flakeSeeds = Array.from({length:16}, (_, i) => ({
   x:(i * 107 + 90) % 375, y:(i * 163 + 43) % 821,
   speed:12 + (i * 17) % 32, size:[10,14,22,32,12][i%5]
 }));
-const profile = {character:'goat', name:'', email:''};
+const profile = {character:'goat', name:'', email:'', country:'', gender:''};
 
 let view = 'loading';
 let viewAge = 0;
@@ -350,7 +372,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&view==='run')setPa
 
 function show(id) {
   const hadFocus = game.contains(document.activeElement);
-  previousRoad = ({home:705,choose:705,name:513,email:513,brief:344.5,run:ROAD,gift:ROAD,prize:344.5,thanks:625.5})[view];
+  previousRoad = ({home:705,choose:705,name:513,email:625.5,brief:344.5,run:ROAD,gift:ROAD,prize:344.5,thanks:625.5})[view];
   view = id;
   viewAge = 0;
   game.dataset.view = id;
@@ -392,6 +414,18 @@ function bindForm(key, next, validation) {
       field.focus();
       return;
     }
+    if (key === 'email') {
+      const country = document.querySelector('input[name="country"]:checked');
+      const gender = document.querySelector('input[name="gender"]:checked');
+      if (!country || !gender) {
+        field.blur();
+        error.textContent = !country ? 'Выберите страну.' : 'Выберите пол.';
+        document.querySelector(`input[name="${!country ? 'country' : 'gender'}"]`).focus({preventScroll:true});
+        return;
+      }
+      profile.country = country.value;
+      profile.gender = gender.value;
+    }
     field.blur();
     profile[key] = value;
     game.classList.remove('keyboard');
@@ -426,7 +460,24 @@ el('go').addEventListener('click', () => {
   updateCaption();
 });
 el('replay').addEventListener('click',()=>el('go').click());
-el('open-gift').addEventListener('click', () => show('prize'));
+// This is the future API request profile; character does not determine gender.
+function giftRequestProfile() {
+  return {name:profile.name,email:profile.email,country:profile.country,gender:profile.gender};
+}
+function demoGiftForProfile(player) {
+  if (!['RU','KZ'].includes(player.country) || !['M','F'].includes(player.gender)) return null;
+  return {category:player.country+'_'+player.gender,title:'Подарочный сертификат от DOBRO',demo:true};
+}
+el('open-gift').addEventListener('click', () => {
+  const gift = demoGiftForProfile(giftRequestProfile());
+  el('gift-title').textContent = gift?.title || 'Подарочный сертификат от DOBRO';
+  el('gift-category').textContent = gift
+    ? `Категория: ${profile.country === 'RU' ? 'Россия' : 'Казахстан'} · ${profile.gender === 'M' ? 'М' : 'Ж'}` : '';
+  show('prize');
+});
+document.querySelectorAll('.profile-options input').forEach(input => input.addEventListener('change', () => {
+  el('email-error').textContent = '';
+}));
 el('claim').addEventListener('click', () => {
   el('player-greeting').textContent = `${profile.name || "Игрок"}, DOBRO поздравляет вас`;
   show('thanks');
@@ -602,7 +653,7 @@ function drawMenu() {
     road(705);
     return;
   }
-  const goal = ({name:513,email:513,brief:344.5,gift:ROAD,prize:344.5,thanks:625.5})[view];
+  const goal = ({name:513,email:625.5,brief:344.5,gift:ROAD,prize:344.5,thanks:625.5})[view];
   if (typeof goal !== 'number') return;
   const animateRoad = !REDUCED.matches && ['name','brief','prize'].includes(view) && Number.isFinite(previousRoad);
   const amount = animateRoad ? 1-Math.pow(1-Math.min(1,viewAge/.42),3) : 1;
@@ -616,7 +667,7 @@ function drawMenu() {
     festiveTree(219,floor+4,265,viewAge);
     menuHero(114,floor,154,view === 'prize' ? 'cheer' : 'clap');
   } else {
-    menuHero(W/2,floor,155,view === 'email' ? 'cheer' : 'clap');
+    menuHero(W/2,floor,view === 'email' ? 145 : 155,view === 'email' ? 'cheer' : 'clap');
   }
 }
 
