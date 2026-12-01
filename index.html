@@ -118,7 +118,7 @@ font-size:max(16px,calc(17 * var(--u)));font-weight:700;text-transform:uppercase
     <p class="line" style="top:calc(555 * var(--u));left:10%;width:80%;font-size:calc(13 * var(--u));color:#999">Демонстрационный подарок.<br>Отправка на почту пока не подключена.</p>
     <button type="button" class="pill" id="claim">Забрать</button>
   </section>
-  <section class="view" id="thanks" aria-label="Игра закончена"><button class="pill" id="replay" style="top:calc(743 * var(--u))">Пробежать ещё раз</button>
+  <section class="view" id="thanks" aria-label="Игра закончена"><button class="pill" id="replay" style="top:calc(670 * var(--u))">Пробежать ещё раз</button>
     <div class="notice">
       <p>Йо-хо-хо!<br>С Новым годом!<br>Это демоверсия —<br>письмо не отправлено. <span aria-hidden="true">❤️</span></p>
     </div>
@@ -187,13 +187,13 @@ function makeProfileSheet(image,columns,rows,kind,headSize){
 }
 </script><script>/* Fixed course. Physical motion is independent of sprite animation. */
 (function(root){
-const FINISH=13850,SPLIT=6550,WIND_START=7700,WIND_END=9400;
-const hints=[{start:400,end:1000,text:'Впереди сугробы.\nПерепрыгивайте снежные холмы.'},{start:3450,end:4100,text:'Впереди гололёд.\nНа льду скользим красиво.'},{start:6900,end:7600,text:'Впереди метель.\nПрыгайте, чтобы двигаться\nпротив ветра.'},{start:9550,end:10300,text:'Впереди разрывы.\nДля длинного — второй\nпрыжок в воздухе.'}];
+const FINISH=12580,SPLIT=5280,WIND_START=6430,WIND_END=8130;
+const hints=[{start:0,end:470,text:'Впереди сугробы.\nПерепрыгивайте снежные холмы.'},{start:2180,end:2830,text:'Впереди гололёд.\nНа льду скользим красиво.'},{start:5630,end:6330,text:'Впереди метель.\nПрыгайте, чтобы двигаться\nпротив ветра.'},{start:8280,end:9030,text:'Впереди разрывы.\nДля длинного — второй\nпрыжок в воздухе.'}];
 const obstacles=[
- ...[[1100,65,25],[1780,95,39],[2460,115,31],[3170,85,44]].map(([x,width,height],i)=>({kind:'bank',x,width,height,variant:i})),
- ...[[4250,160],[4900,260],[5610,330],[6450,220]].map(([x,width],i)=>({kind:'ice',x,width,variant:i})),
+ ...[[550,65,25],[1000,95,39],[1450,115,31],[1900,85,44]].map(([x,width,height],i)=>({kind:'bank',x,width,height,variant:i})),
+ ...[[2980,160],[3630,260],[4340,330],[5180,220]].map(([x,width],i)=>({kind:'ice',x,width,variant:i})),
  ...Array.from({length:4},(_,i)=>({kind:'wind',x:WIND_START+i*425,width:425,variant:i})),
- ...[[10450,90],[11250,140],[12050,190],[12850,225]].map(([x,width],i)=>({kind:'gap',x,width,variant:i}))];
+ ...[[9180,90],[9980,140],[10780,190],[11580,225]].map(([x,width],i)=>({kind:'gap',x,width,variant:i}))];
 const terrain=(x,kind)=>obstacles.find(o=>o.kind===kind&&x>=o.x&&x<o.x+o.width);
 const inWind=x=>x>=WIND_START&&x<WIND_END;
 const DANCE_DURATION=7,TURN_DURATION=.35;
@@ -274,18 +274,30 @@ const api={sample,duration};if(typeof module!=='undefined')module.exports=api;el
 })(typeof window==='undefined'?globalThis:window);
 </script><script>/* Original lightweight winter chiptune; generated locally, no audio downloads. */
 const DobroAudio=(()=>{
- let context,master,enabled=true,audible=false,next=0,beat=0,lastFinish=false;
+ let context,master,enabled=true,audible=false,next=0,beat=0,lastFinish=false,ambience,celebrationUntil=0;
  const melody=[76,79,83,79,74,78,81,78,72,76,79,76,74,78,81,86,76,79,83,88,83,79,76,79,74,78,81,86,81,78,74,71];
- function unlock(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!context){context=new Audio();master=context.createGain();master.gain.value=0;master.connect(context.destination);}if(context.state==='suspended')context.resume().catch(()=>{});}catch{}}
- function gate(active){const value=Boolean(active&&enabled);if(value===audible)return;audible=value;if(context){master.gain.setTargetAtTime(value?.22:0,context.currentTime,.06);next=context.currentTime;}}
+ function unlock(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!context){context=new Audio();master=context.createGain();master.gain.value=0;master.connect(context.destination);createAmbience();}if(context.state==='suspended')context.resume().catch(()=>{});}catch{}}
+ function createAmbience(){
+  const buffer=context.createBuffer(1,context.sampleRate*2,context.sampleRate),data=buffer.getChannelData(0);
+  let smooth=0;for(let i=0;i<data.length;i++){smooth=.96*smooth+.04*(Math.random()*2-1);data[i]=smooth*3;}
+  ambience={};for(const kind of ['ice','wind']){const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();source.buffer=buffer;source.loop=true;filter.type=kind==='ice'?'highpass':'lowpass';filter.frequency.value=kind==='ice'?1400:650;gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(master);source.start();ambience[kind]=gain;}
+ }
+ function environment(ice=false,wind=false){if(!ambience)return;const now=context.currentTime;ambience.ice.gain.setTargetAtTime(audible&&ice?.35:0,now,.12);ambience.wind.gain.setTargetAtTime(audible&&wind?.42*(.8+.2*Math.sin(now*1.3)):0,now,.35);}
+ function gate(active){const value=Boolean(active&&enabled);if(value===audible)return;audible=value;if(!value)environment();if(context){master.gain.setTargetAtTime(value?.22:0,context.currentTime,.06);next=context.currentTime;}}
  function tone(note,time,length=.24,volume=.12,type='triangle'){
   if(!context||context.state!=='running')return;const o=context.createOscillator(),g=context.createGain();o.type=type;o.frequency.value=440*2**((note-69)/12);g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(volume,time+.012);g.gain.exponentialRampToValueAtTime(.0001,time+length);o.connect(g);g.connect(master);o.start(time);o.stop(time+length+.02);o.onended=()=>{o.disconnect();g.disconnect();};
  }
- function tick(active,finished){gate(active&&!document.hidden);if(!context||!audible||context.state!=='running')return;const now=context.currentTime;if(next<now-.2)next=now;while(next<now+.08){tone(melody[beat%melody.length],next,.32,.11,'sine');if(beat%4===0)tone([48,50,45,47][Math.floor(beat/8)%4],next,.8,.06);beat++;next+=.3;}if(finished&&!lastFinish)fanfare();lastFinish=Boolean(finished);}
+ function tick(active,finished,zone={}){gate(active&&!document.hidden);if(!context||!audible||context.state!=='running')return;const now=context.currentTime;environment(zone.ice,zone.wind);if(finished&&!lastFinish)fanfare();lastFinish=Boolean(finished);if(next<now-.2)next=now;while(next<now+.08){const duck=now<celebrationUntil?.25:1;tone(melody[beat%melody.length],next,.32,.11*duck,'sine');if(beat%4===0)tone([48,50,45,47][Math.floor(beat/8)%4],next,.8,.06*duck);beat++;next+=.3;}}
+
  function jump(second){if(!audible)return;const now=context.currentTime;tone(second?86:81,now,.12,.19,'sine');tone(second?91:86,now+.06,.14,.12,'sine');}
- function fanfare(){if(!audible)return;[72,76,79,84].forEach((n,i)=>tone(n,context.currentTime+i*.12,.5,.18,'sine'));}
+ function fanfare(){if(!audible)return;const now=context.currentTime;celebrationUntil=now+2.6;
+  [72,72,79,84,83,84].forEach((n,i)=>tone(n,now+[0,.18,.4,.7,1.05,1.35][i],i===5?1.1:.28,.24,'triangle'));
+  [60,64,67,72].forEach(n=>tone(n,now+1.35,1.2,.09,'triangle'));
+  [84,88,91,96].forEach((n,i)=>tone(n,now+1.6+i*.12,.5,.13,'sine'));
+ }
+
  function toggle(){unlock();enabled=!enabled;gate(false);return enabled;}
- function reset(){beat=0;next=context?context.currentTime:0;lastFinish=false;}
+ function reset(){environment();celebrationUntil=0;beat=0;next=context?context.currentTime:0;lastFinish=false;}
  return {unlock,tick,jump,fanfare,toggle,reset,silence:()=>gate(false),get enabled(){return enabled;}};
 })();
 </script><script>
@@ -338,7 +350,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&view==='run')setPa
 
 function show(id) {
   const hadFocus = game.contains(document.activeElement);
-  previousRoad = ({home:705,choose:705,name:513,email:513,brief:344.5,run:ROAD,gift:ROAD,prize:344.5,thanks:698.5})[view];
+  previousRoad = ({home:705,choose:705,name:513,email:513,brief:344.5,run:ROAD,gift:ROAD,prize:344.5,thanks:625.5})[view];
   view = id;
   viewAge = 0;
   game.dataset.view = id;
@@ -461,14 +473,14 @@ function updateCaption(){
  if(s.finished)message='Ура!\nМы нашли подарки!';
  else if(s.failure)message='Ничего страшного!\nБежим дальше.';
  else if(intro)message=intro.text;
- else if(x>14000)message='Мы уже близко!';
- else if(x>=10450)message='Эта гирлянда меня\nне выдержит!';
+ else if(x>FINISH-500)message='Мы уже близко!';
+ else if(x>=9180)message='Эта гирлянда меня\nне выдержит!';
  else if(x>=WIND_END)message='Метель позади.\nМожно перевести дух.';
  else if(DobroPhysics.inWind(x))message='В метели вперёд\nдвигаемся прыжками!';
- else if(x>=6670&&x<6900)message='Лёд позади!\nВпереди спокойный участок.';
- else if(x>=4350&&x<6920)message='Осторожно, гололёд!';
- else if(x>=3300&&x<3450)message='Отлично! Бежим дальше.';
- else if(x>=1000&&x<3300)message='Ой! Сугробы!';
+ else if(x>=5400&&x<5630)message='Лёд позади!\nВпереди спокойный участок.';
+ else if(x>=2980&&x<5400)message='Осторожно, гололёд!';
+ else if(x>=2030&&x<2180)message='Отлично! Бежим дальше.';
+ else if(x>=470&&x<2030)message='Ой! Сугробы!';
  const text=el('run-caption');if(text.textContent!==message)text.textContent=message;
 }
 
@@ -590,7 +602,7 @@ function drawMenu() {
     road(705);
     return;
   }
-  const goal = ({name:513,email:513,brief:344.5,gift:ROAD,prize:344.5,thanks:698.5})[view];
+  const goal = ({name:513,email:513,brief:344.5,gift:ROAD,prize:344.5,thanks:625.5})[view];
   if (typeof goal !== 'number') return;
   const animateRoad = !REDUCED.matches && ['name','brief','prize'].includes(view) && Number.isFinite(previousRoad);
   const amount = animateRoad ? 1-Math.pow(1-Math.min(1,viewAge/.42),3) : 1;
@@ -735,7 +747,7 @@ function frame(time) {
   const dt = lastTime === undefined ? 0 : Math.min((time-lastTime)/1000,.05);
   lastTime = time;
   if (!document.hidden) {
-    DobroAudio.tick(!paused&&['run','gift','prize','thanks'].includes(view),view==='run'&&Boolean(world?.finished));
+    DobroAudio.tick(!paused&&['run','gift','prize','thanks'].includes(view),view==='run'&&Boolean(world?.finished),{ice:view==='run'&&world?.slide===1,wind:view==='run'&&DobroPhysics.inWind(world?.x)});
     if(!paused)viewAge += dt;
     if(view==='run'&&!paused){accumulator+=dt;while(accumulator>=1/120&&view==='run'){updateWorld(1/120);accumulator-=1/120;}}
     ctx.setTransform(2,0,0,2,0,0);
