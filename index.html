@@ -76,7 +76,6 @@ font-size:calc(15 * var(--u));font-weight:800;text-transform:uppercase;touch-act
   @keyframes gift-button-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
   #prize .notice{animation:gift-card-in .55s .28s cubic-bezier(.16,1,.3,1) both}
   .greeting{animation:gift-card-in .65s ease-out both}
-  .collected-finds{animation:gift-card-in .55s .22s ease-out both}
   .delivery{animation:gift-card-in .55s .3s ease-out both}
   @keyframes gift-card-in{from{opacity:0;transform:translateY(calc(24 * var(--u)))}to{opacity:1;transform:translateY(0)}}
 }
@@ -91,9 +90,6 @@ font-size:calc(15 * var(--u));font-weight:800;text-transform:uppercase;touch-act
 .greeting p{margin:calc(19 * var(--u)) auto 0;max-width:calc(302 * var(--u));color:#e4e6f4;font-size:calc(16 * var(--u));line-height:1.35;text-wrap:balance}
 .greeting strong{color:#fff;font-weight:700}
 .greeting-signoff{display:block;margin-top:calc(6 * var(--u))}
-.collected-finds{display:flex;justify-content:center;align-items:center;gap:calc(10 * var(--u));margin:calc(20 * var(--u)) 0 0;padding:0;list-style:none}
-.collected-finds li{width:calc(46 * var(--u));aspect-ratio:1}
-.collected-finds img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 calc(8 * var(--u)) #c4b8ff5c)}
 .delivery{top:calc(705 * var(--u));display:flex;align-items:flex-start;gap:calc(12 * var(--u));color:#151822;font-size:calc(14 * var(--u));line-height:1.24}
 .delivery p+p{margin-top:calc(4 * var(--u))}
 .delivery .demo-note{color:#4b5463;font-size:calc(12 * var(--u))}
@@ -179,7 +175,7 @@ html,body{width:100%;height:100%;overflow:hidden}
     <header class="greeting">
       <h1 id="greeting-title">С Новым годом!</h1>
       <p><strong id="player-greeting"></strong><span id="greeting-wish-start">Пусть</span> в новом году будет больше тёплых встреч и радостных сюрпризов.<span class="greeting-signoff">С теплом, DOBRO</span></p>
-      <ul class="collected-finds" id="collected-finds" aria-label="Собранные находки" hidden></ul>
+      <ul class="sr" id="collected-finds" aria-label="Собранные украшения на ёлке" hidden></ul>
     </header>
     <div class="delivery">
       <span class="delivery-icon" aria-hidden="true"></span>
@@ -1034,10 +1030,7 @@ function renderCollectedFinds(){
   for(const item of holidayFinds){
     if(!collectedFinds.has(item.id))continue;
     const tile=document.createElement('li');
-    const icon=document.createElement('img');
-    icon.src=findIcons[item.id].toDataURL('image/png');
-    icon.alt=item.name;
-    tile.append(icon);
+    tile.textContent=item.name;
     list.append(tile);
   }
   list.hidden=!list.childElementCount;
@@ -1756,12 +1749,71 @@ function drawOpenGift(){
  ctx.restore();
 }
 
+// A branch location and a size for each collected ornament.
+const treeFindSlots={
+ candy:{u:.325,v:.276,size:42,tilt:-.08},
+ mandarin:{u:.681,v:.417,size:38,tilt:.04},
+ champagne:{u:.275,v:.481,size:43,tilt:-.05},
+ ornament:{u:.493,v:.576,size:44,tilt:.02},
+ popper:{u:.762,v:.647,size:42,tilt:.06}
+};
+
+function drawTreeFinds(treeX,floor){
+ const count=collectedFinds.size;
+ if(!count)return;
+ const width=STAGE_HEIGHT*art.tree.width/art.tree.height;
+ const top=floor+8-STAGE_HEIGHT;
+ const reduced=REDUCED.matches;
+ const lightStep=.72;
+ const lightStart=.68+.12*(count-1);
+ const lightTime=(Math.max(0,viewAge-lightStart)%(count*lightStep+.64))/lightStep;
+ let order=0;
+ for(const item of holidayFinds){
+  if(!collectedFinds.has(item.id))continue;
+  const {u,v,size,tilt}=treeFindSlots[item.id];
+  const index=order++;
+  const delay=.23+.12*index;
+  const reveal=reduced?1:easeOut(clamp01((viewAge-delay)/.39));
+  if(reveal<=0)continue;
+  const x=treeX+(u-.5)*width,y=top+v*STAGE_HEIGHT;
+  const swing=reduced?0:.043*Math.sin(2.4*viewAge+u*7);
+  const scale=.76+.24*reveal;
+  const glow=reduced?.22:Math.sin(Math.PI*clamp01(lightTime-index))**2;
+  ctx.save();
+  ctx.globalAlpha=reveal;
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.rotate(tilt+swing);
+  ctx.scale(scale,scale);
+  if(glow>.01){
+   const center=5+size/2,radius=size*.74;
+   const light=ctx.createRadialGradient(0,center,size*.21,0,center,radius);
+   light.addColorStop(0,'#fff4c2');
+   light.addColorStop(.52,'#ffdb81aa');
+   light.addColorStop(1,'#ffb64300');
+   ctx.globalAlpha=reveal*glow*.84;
+   ctx.fillStyle=light;
+   ctx.fillRect(-radius,center-radius,radius*2,radius*2);
+   ctx.globalAlpha=reveal;
+  }
+  ctx.fillStyle='#ffdc8c';
+  ctx.fillRect(-.65,0,1.3,9);
+  ctx.fillRect(-1.5,0,3,2);
+  ctx.imageSmoothingEnabled=true;
+  ctx.shadowColor='#080514e0';
+  ctx.shadowBlur=6;
+  ctx.shadowOffsetY=1.5;
+  ctx.drawImage(findIcons[item.id],-size/2,5,size,size);
+  ctx.restore();
+ }
+}
+
 function drawGreeting(floor){
  const hero=heroSprites[profile.character];
  const target=105,start=-sceneOffset-62;
  const treeX=237;
  drawDiscoWash(treeX,floor,DISCO_ENERGY);
  festiveTree(treeX,floor,STAGE_HEIGHT,viewAge,DISCO_ENERGY);
+ drawTreeFinds(treeX,floor);
  if(REDUCED.matches){
   drawHero(hero.front[7],target,floor,171);
   return;
